@@ -25,7 +25,7 @@ require (
 	github.com/tinylib/msgp v1.1.9
 	github.com/vmihailenco/msgpack/v5 v5.4.1
 	golang.org/x/crypto v0.20.0
-	golang.org/x/oauth2 v0.17.0
+	golang.org/x/oauth2 v0.35.0
 	golang.org/x/text v0.14.0
 	golang.org/x/tools v0.18.0
 	gopkg.in/yaml.v2 v2.4.0
