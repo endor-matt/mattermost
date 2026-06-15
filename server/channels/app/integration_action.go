@@ -475,6 +475,26 @@ func (a *App) OpenInteractiveDialog(request model.OpenDialogRequest) *model.AppE
 }
 
 func (a *App) SubmitInteractiveDialog(c request.CTX, request model.SubmitDialogRequest) (*model.SubmitDialogResponse, *model.AppError) {
+	// Restrict dialog submission callbacks to the local server host to prevent
+	// server-side request forgery to arbitrary internal or external endpoints.
+	// Plugin and integration callbacks are routed locally by DoActionRequest, so
+	// allow relative plugin paths and URLs whose host matches the configured SiteURL.
+	inURL, err := url.Parse(request.URL)
+	if err != nil {
+		return nil, model.NewAppError("SubmitInteractiveDialog", "app.submit_interactive_dialog.invalid_url.app_error", nil, "", http.StatusBadRequest).Wrap(err)
+	}
+
+	siteURL, err := url.Parse(*a.Config().ServiceSettings.SiteURL)
+	if err != nil {
+		return nil, model.NewAppError("SubmitInteractiveDialog", "app.submit_interactive_dialog.site_url.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	cleanPath := path.Clean(request.URL)
+	isPluginPath := strings.HasPrefix(cleanPath, "/plugins/") || strings.HasPrefix(cleanPath, "plugins/")
+	if !isPluginPath && inURL.Hostname() != siteURL.Hostname() {
+		return nil, model.NewAppError("SubmitInteractiveDialog", "app.submit_interactive_dialog.disallowed_url.app_error", nil, "", http.StatusBadRequest)
+	}
+
 	url := request.URL
 	request.URL = ""
 	request.Type = "dialog_submission"
